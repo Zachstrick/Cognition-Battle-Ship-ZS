@@ -153,9 +153,10 @@ function render(message) {
   phase.dataset.phase = view.phase;
   status.textContent = message;
   shuffle.hidden = start.hidden = !setup;
-  place.hidden = !setup || manualSetup;
-  rotate.hidden = randomFill.hidden = !manualSetup;
-  rotate.disabled = randomFill.disabled = !placing;
+  place.hidden = !setup || placing;
+  rotate.hidden = !placing;
+  randomFill.hidden = !manualSetup;
+  randomFill.disabled = !placing;
   rotate.setAttribute('aria-pressed', String(vertical));
   start.disabled = placing;
   restart.hidden = setup;

@@ -116,6 +116,7 @@ h1 {
   font-weight: 700;
 }
 .controls button:hover { background: #e8dbbc; }
+#place, #rotate { min-inline-size: 8em; }
 .controls .primary { color: #fff8e9; background: #ad3528; border-color: #7d241c; box-shadow: 0 2px 0 #7d241c; }
 .controls .primary:hover { background: #8a281e; }
 .command button:disabled { opacity: 0.55; cursor: not-allowed; }
