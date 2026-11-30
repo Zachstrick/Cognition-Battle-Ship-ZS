@@ -24,6 +24,7 @@ const labels = {
 };
 
 let battle = new Battle();
+let manualSetup = false;
 let vertical = false;
 let previewIndex = null;
 let timer;
@@ -152,12 +153,13 @@ function render(message) {
   phase.dataset.phase = view.phase;
   status.textContent = message;
   shuffle.hidden = start.hidden = !setup;
-  place.hidden = !setup || placing;
-  rotate.hidden = randomFill.hidden = !placing;
+  place.hidden = !setup || manualSetup;
+  rotate.hidden = randomFill.hidden = !manualSetup;
+  rotate.disabled = randomFill.disabled = !placing;
   rotate.setAttribute('aria-pressed', String(vertical));
   start.disabled = placing;
   restart.hidden = setup;
-  byId('theater').classList.toggle('placing', placing);
+  byId('theater').classList.toggle('manual-setup', manualSetup);
   if (placing) byId('own-grid').setAttribute('aria-describedby', 'status');
   else byId('own-grid').removeAttribute('aria-describedby');
   restart.classList.toggle('primary', view.phase === 'won' || view.phase === 'lost');
@@ -222,7 +224,13 @@ function fire(index) {
   }, 1250);
 }
 
+// A held Enter must not activate the next control when a click moves focus.
+document.addEventListener('keydown', (event) => {
+  if (event.key === 'Enter' && event.repeat) event.preventDefault();
+});
+
 shuffle.addEventListener('click', () => {
+  manualSetup = false;
   battle.shuffle();
   render('Fleet shuffled. Start a battle when ready.');
 });
@@ -232,9 +240,9 @@ function placementMessage() {
   return `Place the ${name} (${length} squares) ${vertical ? 'vertically' : 'horizontally'} in Your waters.`;
 }
 
-function finishPlacement() {
+function finishPlacement(nonPointer) {
   render('Fleet placed. Start battle when ready.');
-  start.focus();
+  start.focus({ preventScroll: !nonPointer });
 }
 
 function placeAt(index, nonPointer) {
@@ -250,11 +258,12 @@ function placeAt(index, nonPointer) {
     return;
   }
   if (battle.nextShip) render(placementMessage());
-  else finishPlacement();
+  else finishPlacement(nonPointer);
 }
 
 place.addEventListener('click', () => {
   battle.beginPlacement();
+  manualSetup = true;
   vertical = false;
   ownGrid.activeIndex = 0;
   render(placementMessage());
@@ -265,18 +274,20 @@ rotate.addEventListener('click', () => {
   vertical = !vertical;
   render(placementMessage());
 });
-randomFill.addEventListener('click', () => {
-  if (battle.placeRemaining()) finishPlacement();
+randomFill.addEventListener('click', (event) => {
+  if (battle.placeRemaining()) finishPlacement(event.detail === 0);
   else status.textContent = 'No fleet fits here. Try Shuffle fleet to start over.';
 });
 start.addEventListener('click', () => {
   if (!battle.start()) return;
+  manualSetup = false;
   render('Pick a square in enemy waters to fire.');
   enemyGrid.cells[enemyGrid.activeIndex].focus();
 });
 function resetBattle() {
   window.clearTimeout(timer);
   battle = new Battle();
+  manualSetup = false;
   ownGrid.activeIndex = enemyGrid.activeIndex = 0;
   vertical = false;
   lastPlayerShot = lastAiShot = null;
